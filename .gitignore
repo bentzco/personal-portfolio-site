@@ -6,3 +6,5 @@ test-results
 .lighthouseci
 *.log
 .scratch
+.DS_Store
+.env
