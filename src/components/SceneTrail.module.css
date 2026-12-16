@@ -1,0 +1,96 @@
+.nav {
+  position: absolute;
+  inset: 0;
+}
+
+.wide,
+.tall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tall {
+  display: none;
+}
+
+.casing,
+.dots {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.casing {
+  stroke: rgb(10 18 16 / 0.35);
+  stroke-width: 7;
+  stroke-dasharray: 0.1 11;
+}
+
+.dots {
+  stroke: #fffaf0;
+  stroke-width: 4;
+  stroke-dasharray: 0.1 11;
+}
+
+.stop {
+  position: absolute;
+  left: var(--wx);
+  top: var(--wy);
+}
+
+.link {
+  --dot: 1.25rem;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  /* Centre the dot, not the whole link, on the trail. */
+  transform: translate(calc(-0.75rem - var(--dot) / 2), -50%);
+  padding: 0 1rem 0 0.75rem;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(12 22 20 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  backdrop-filter: blur(6px);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.link:hover {
+  background: rgb(12 22 20 / 0.85);
+}
+
+.dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: #f2b35e;
+  border: 3px solid #fffaf0;
+  transition: transform 0.15s;
+}
+
+.link:hover .dot {
+  transform: scale(1.2);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .wide {
+    display: none;
+  }
+
+  .tall {
+    display: block;
+  }
+
+  .stop {
+    left: var(--tx);
+    top: var(--ty);
+  }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Name · Portfolio</title>
+    <meta
+      name="description"
+      content="Placeholder: one sentence on who you are and what you do, for search results."
+    />
+    <meta name="theme-color" content="#2d5a44" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Your Name · Portfolio" />
+    <meta
+      property="og:description"
+      content="Placeholder: one sentence on who you are and what you do, for link previews."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      // Set the theme before first paint so there is no flash of the wrong palette.
+      (function () {
+        try {
+          var c = localStorage.getItem('pnw-time');
+          var dark = c ? c === 'night' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This site needs JavaScript. My resume is at ./resume.pdf.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

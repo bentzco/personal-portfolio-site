@@ -1,0 +1,100 @@
+.page {
+  padding-block: 2rem 5rem;
+}
+
+.crumbs {
+  margin-bottom: 2rem;
+  font-size: 0.95rem;
+}
+
+.header h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+.header h1:focus {
+  outline: none;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: clamp(2rem, 5vw, 4rem);
+  margin-top: 3rem;
+}
+
+@media (max-width: 860px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.main {
+  max-width: 44rem;
+}
+
+.main section + section {
+  margin-top: 2.5rem;
+}
+
+.main h2 {
+  font-size: 1.5rem;
+}
+
+.steps {
+  padding-left: 1.3rem;
+}
+
+.steps li + li {
+  margin-top: 0.75rem;
+}
+
+.side {
+  align-self: start;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.sideTitle {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.6rem;
+}
+
+.sideTitle:not(:first-child) {
+  margin-top: 1.5rem;
+}
+
+.stack li,
+.links li {
+  padding-block: 0.2rem;
+}
+
+.next {
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nextLabel {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.next a {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}

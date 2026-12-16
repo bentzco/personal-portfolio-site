@@ -1,0 +1,24 @@
+.list {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.list a {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.list a:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}

@@ -1,0 +1,115 @@
+.home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: max(100svh, 24rem);
+  isolation: isolate;
+}
+
+/* Text and icons float over the scene; only they should catch clicks, not the gaps around them. */
+.intro,
+.bar {
+  position: relative;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.bar > * {
+  pointer-events: auto;
+}
+
+.intro {
+  padding-top: clamp(1.75rem, 8svh, 5rem);
+}
+
+/* Deepens the sky behind the words, in the sky's own colour, so they stay readable as clouds pass. */
+.wash {
+  --c: 10 40 84;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 72% 74% at 16% 8%,
+    rgb(var(--c) / 0.66),
+    rgb(var(--c) / 0.65) 34%,
+    rgb(var(--c) / 0.54) 54%,
+    rgb(var(--c) / 0.2) 76%,
+    transparent
+  );
+}
+
+.home[data-time='sunrise'] .wash {
+  --c: 52 44 92;
+}
+
+.home[data-time='sunset'] .wash {
+  --c: 46 32 92;
+}
+
+.home[data-time='night'] .wash {
+  --c: 8 16 44;
+  opacity: 0.5;
+}
+
+.home[data-tone='ink'] .wash {
+  --c: 255 255 255;
+  opacity: 0.7;
+}
+
+.home[data-tone='paper'] .intro {
+  color: #fff;
+  text-shadow: 0 1px 12px rgb(8 22 44 / 0.35);
+}
+
+.home[data-tone='ink'] .intro {
+  color: #14201c;
+}
+
+.place {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.intro h1 {
+  /* Fits the name on one line on the smallest phones. */
+  font-size: max(min(10.2vw, 2.5rem), min(6.4vw, 4.5rem));
+  margin-bottom: 0.2em;
+}
+
+.intro h1:focus {
+  outline: none;
+}
+
+.headline {
+  max-width: 28rem;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 1rem max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 640px) {
+  .bar {
+    flex-direction: column-reverse;
+  }
+}
+
+/* Upright screens: the words span the full width, so the wash is an even fade from the top. */
+@media (max-aspect-ratio: 1/1) {
+  .wash {
+    background: linear-gradient(
+      rgb(var(--c) / 0.42),
+      rgb(var(--c) / 0.64) 9rem,
+      rgb(var(--c) / 0.6) 14rem,
+      transparent 23rem
+    );
+  }
+}
