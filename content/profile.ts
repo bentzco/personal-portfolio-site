@@ -17,5 +17,7 @@ export const profile: Profile = {
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/your-profile-name' },
     { label: 'GitHub', href: 'https://github.com/bentzco' },
   ],
+  // A file in public/. Square works best; 400 x 400 is plenty. Delete this line to leave it out.
+  photo: 'photo.svg',
   resumePdf: 'resume.pdf',
 };

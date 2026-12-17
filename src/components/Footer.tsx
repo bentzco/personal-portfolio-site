@@ -7,7 +7,7 @@ export function Footer() {
       <div className={`container ${styles.inner}`}>
         <ContactIcons />
         <p>
-          © {new Date().getFullYear()} {"Connor Bentzley"}
+          © {new Date().getFullYear()} {'Connor Bentzley'}
         </p>
       </div>
     </footer>

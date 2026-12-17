@@ -1,5 +1,6 @@
 import { test, expect, axeScan } from './fixtures';
 import type { Page } from './fixtures';
+import { profile } from '../../content/profile';
 import { projects } from '../../content/projects';
 import { TIMES, WEATHERS, pictureFor } from '../../src/lib/scene';
 
@@ -308,6 +309,22 @@ test.describe('live scenery', () => {
         expect(await frame()).toBe(b);
       }).toPass();
     });
+});
+
+test('the portrait loads, stays small and sits beside the About heading', async ({ page }) => {
+  test.skip(!profile.photo, 'no photo set');
+  await page.goto('#/about');
+  const photo = page.getByRole('img', { name: `Portrait of ${profile.name}` });
+  await expect(photo).toBeInViewport();
+  await expect
+    .poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  const face = (await photo.boundingBox())!;
+  const title = (await page.getByRole('heading', { level: 2, name: 'About' }).boundingBox())!;
+  expect(face.width).toBeLessThanOrEqual(100);
+  expect(face.width).toBeCloseTo(face.height, 0);
+  expect(title.x).toBeGreaterThan(face.x + face.width);
+  expect(title.y).toBeLessThan(face.y + face.height);
 });
 
 test.describe('project gallery (PRT-11)', () => {

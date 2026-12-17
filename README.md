@@ -23,7 +23,7 @@ All the words on the site live in **`content/`**. You never need to touch `src/`
 
 | File                    | What it holds                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------------- |
-| `content/profile.ts`    | Name, headline, summary, email, links, resume PDF path                                      |
+| `content/profile.ts`    | Name, headline, summary, photo, email, links, resume PDF path                               |
 | `content/experience.ts` | Jobs and internships, newest first (dates as `YYYY-MM`; leave `end` out for a current role) |
 | `content/education.ts`  | Degrees and coursework                                                                      |
 | `content/projects.ts`   | Projects and their case studies (`problem`, `approach`, `result`, `stack`, `tags`, `links`) |
@@ -32,6 +32,8 @@ All the words on the site live in **`content/`**. You never need to touch `src/`
 1. Edit a file. VS Code autocompletes the fields and underlines mistakes as you type.
 2. Run `npm run validate:content`. Any problem prints as one line that names the file, field and reason, for example `projects[1].links[0].href: must be an http(s) URL`.
 3. After changing the resume content, run `npm run build && npm run resume:pdf` to regenerate `public/resume.pdf`.
+
+**Your photo:** put a square picture of about 400 x 400 in `public/` and set `photo` in `content/profile.ts` to its file name. Phone photos can carry the place they were taken, so remove that first; on a Mac, Preview does it under Tools → Show Inspector → GPS.
 
 To add a project, copy one of the objects in `content/projects.ts`, change its `slug`, and fill in the fields. Its page appears at `#/projects/<slug>`.
 

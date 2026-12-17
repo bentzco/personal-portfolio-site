@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { content } from '../content/index';
 import { validateContent } from '../src/content/schema';
@@ -27,6 +27,21 @@ if (pdf && process.env.SKIP_PDF_CHECK !== '1' && !existsSync(resolve('public', p
   errors.push(
     `content/profile.ts → profile.resumePdf: public/${pdf} does not exist (run "npm run resume:pdf" after a build)`,
   );
+}
+
+// So must the photo. It is shown small, so one straight off a phone would only slow the page down.
+const MAX_PHOTO_KB = 300;
+const { photo } = content.profile;
+if (photo) {
+  const file = resolve('public', photo);
+  const kb = existsSync(file) ? Math.round(statSync(file).size / 1024) : null;
+  if (kb === null) {
+    errors.push(`content/profile.ts → profile.photo: public/${photo} does not exist`);
+  } else if (kb > MAX_PHOTO_KB) {
+    errors.push(
+      `content/profile.ts → profile.photo: public/${photo} is ${kb} KB; resize it to about 400 x 400 (${MAX_PHOTO_KB} KB at most)`,
+    );
+  }
 }
 
 if (errors.length > 0) {

@@ -78,6 +78,13 @@ const cases: [string, Mutate, RegExp][] = [
     /^profile\.resumePdf: must be a \.pdf path/,
   ],
   [
+    'photo not a picture',
+    (c) => {
+      c.profile.photo = 'me.heic';
+    },
+    /^profile\.photo: must be a \.jpg/,
+  ],
+  [
     'missing tags',
     (c) => {
       c.projects[0]!.tags = [];

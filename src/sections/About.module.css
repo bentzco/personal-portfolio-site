@@ -10,6 +10,37 @@
   }
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  margin-bottom: 1.4rem;
+}
+
+.head h2 {
+  margin: 0;
+}
+
+/* Ringed with the same dots as the trail. The margin makes room for the ring. */
+.photo {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  margin: 6px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+  outline: 3px dotted var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .photo {
+    width: 5rem;
+    height: 5rem;
+  }
+}
+
 .summary {
   font-size: 1.1rem;
 }

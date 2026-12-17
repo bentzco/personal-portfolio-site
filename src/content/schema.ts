@@ -20,6 +20,14 @@ export const profileSchema = z.object({
   summary: z.array(nonEmpty).min(1).max(4),
   email: z.email({ error: 'must be an email address' }),
   links: z.array(linkSchema).min(1),
+  /** Path under /public of a portrait, ideally square; or omit to leave it out. */
+  photo: z
+    .string()
+    .regex(
+      /^[\w./-]+\.(jpe?g|png|webp|avif|svg)$/i,
+      'must be a .jpg, .png, .webp, .avif or .svg path under /public',
+    )
+    .optional(),
   /** Path under /public of the downloadable resume, or omit to hide the button. */
   resumePdf: z
     .string()

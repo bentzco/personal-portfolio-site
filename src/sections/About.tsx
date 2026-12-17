@@ -7,9 +7,21 @@ export function About() {
     <section id="about" className="section" aria-labelledby="about-title">
       <div className={`container ${styles.grid}`}>
         <div>
-          <h2 id="about-title" tabIndex={-1}>
-            About
-          </h2>
+          <div className={styles.head}>
+            {profile.photo ? (
+              <img
+                className={styles.photo}
+                src={profile.photo}
+                alt={`Portrait of ${profile.name}`}
+                width="96"
+                height="96"
+                loading="lazy"
+              />
+            ) : null}
+            <h2 id="about-title" tabIndex={-1}>
+              About
+            </h2>
+          </div>
           {profile.summary.map((p) => (
             <p key={p} className={styles.summary}>
               {p}
