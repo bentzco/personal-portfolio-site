@@ -43,6 +43,25 @@
   padding: 1rem;
   border-radius: 1rem;
   background: rgb(12 22 20 / 0.88);
+  /* Never taller than the space above the button; scroll inside if it has to be. */
+  max-height: calc(100svh - 7rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Phones held sideways: lay the two choices side by side. */
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.25rem;
+    width: 32rem;
+  }
+
+  .live,
+  .credit {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

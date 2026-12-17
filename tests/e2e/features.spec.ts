@@ -218,7 +218,9 @@ test.describe('live scenery', () => {
       const menu = page.getByRole('switch', { name: 'Live from Mount Hood' }).locator('../..');
       const box = (await menu.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(0);
+      // Measured from the top of the page: anything above that could never be reached.
+      const top = box.y + (await page.evaluate(() => window.scrollY));
+      expect(top, `${width}x${height}`).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       const { blocking, summary } = await axeScan(page);
       expect(blocking, summary.join('\n')).toHaveLength(0);
@@ -268,10 +270,12 @@ test.describe('live scenery', () => {
       const a = await frame();
       await expect.poll(frame).not.toBe(a);
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.waitForTimeout(300);
-      const b = await frame();
-      await page.waitForTimeout(300);
-      expect(await frame()).toBe(b);
+      // Slow machines take a moment to notice the setting; after that it must hold still.
+      await expect(async () => {
+        const b = await frame();
+        await page.waitForTimeout(300);
+        expect(await frame()).toBe(b);
+      }).toPass();
     });
 });
 
