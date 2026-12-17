@@ -1,4 +1,3 @@
-import { content } from '../../content';
 import { ContactIcons } from './ContactIcons';
 import styles from './Footer.module.css';
 
@@ -8,7 +7,7 @@ export function Footer() {
       <div className={`container ${styles.inner}`}>
         <ContactIcons />
         <p>
-          © {new Date().getFullYear()} {content.profile.name}
+          © {new Date().getFullYear()} {"Connor Bentzley"}
         </p>
       </div>
     </footer>
