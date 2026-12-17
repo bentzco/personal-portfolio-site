@@ -1,49 +1,60 @@
 export const TIMES = ['sunrise', 'day', 'sunset', 'night'] as const;
-export const WEATHERS = ['sunny', 'rainy', 'snowy'] as const;
+export const WEATHERS = ['sunny', 'cloudy', 'rainy', 'snowy'] as const;
 export type TimeOfDay = (typeof TIMES)[number];
 export type Weather = (typeof WEATHERS)[number];
 export type Theme = 'light' | 'dark';
+export interface Scene {
+  time: TimeOfDay;
+  weather: Weather;
+}
 
-/** Also read by the inline script in index.html, which sets the theme before first paint. */
-export const TIME_KEY = 'pnw-time';
-export const WEATHER_KEY = 'pnw-weather';
+export const SCENE_KEY = 'pnw-scene';
+export const THEME_KEY = 'pnw-theme';
 
-type Reader = Pick<Storage, 'getItem'> | undefined;
-type Writer = Pick<Storage, 'setItem'> | undefined;
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined;
 
-function read<T extends string>(storage: Reader, key: string, allowed: readonly T[]): T | null {
+function read(storage: Store, key: string): string | null {
   try {
-    const v = storage?.getItem(key);
-    return allowed.find((a) => a === v) ?? null;
+    return storage?.getItem(key) ?? null;
   } catch {
     return null;
   }
 }
 
-export const readTime = (storage: Reader) => read(storage, TIME_KEY, TIMES);
-export const readWeather = (storage: Reader) => read(storage, WEATHER_KEY, WEATHERS);
-
-export function save(storage: Writer, key: string, value: string): void {
+/** Saves a choice, or forgets it when the value is null. */
+export function save(storage: Store, key: string, value: string | null): void {
   try {
-    storage?.setItem(key, value);
+    if (value === null) storage?.removeItem(key);
+    else storage?.setItem(key, value);
   } catch {
     // Blocked storage: the choice simply won't persist.
   }
 }
 
-/** Until someone picks, dark-mode visitors get the night scene and everyone else gets the hour. */
-export function defaultTime(systemPrefersDark: boolean, hour: number): TimeOfDay {
-  if (systemPrefersDark) return 'night';
-  if (hour < 9) return 'sunrise';
-  return hour < 16 ? 'day' : 'sunset';
+/** The scene someone picked, stored as "sunset-snowy"; null means follow Mount Hood live. */
+export function readScene(storage: Store): Scene | null {
+  const [t, w] = (read(storage, SCENE_KEY) ?? '').split('-');
+  const time = TIMES.find((x) => x === t);
+  const weather = WEATHERS.find((x) => x === w);
+  return time && weather ? { time, weather } : null;
 }
 
-/** Night is the site's dark mode; every other hour is light. */
-export function themeFor(time: TimeOfDay): Theme {
-  return time === 'night' ? 'dark' : 'light';
+export function readTheme(storage: Store): Theme | null {
+  const v = read(storage, THEME_KEY);
+  return v === 'light' || v === 'dark' ? v : null;
+}
+
+/** Without a choice of their own, people get dark pages at night or if their system asks for them. */
+export function autoTheme(time: TimeOfDay, systemPrefersDark: boolean): Theme {
+  return systemPrefersDark || time === 'night' ? 'dark' : 'light';
+}
+
+/** Which rendered picture a scene uses. Cloudy is the rainy picture without the rain. */
+export function pictureFor({ time, weather }: Scene): string {
+  return `${time}-${weather === 'cloudy' ? 'rainy' : weather}`;
 }
 
 /** Overcast daylight is pale, so text over it has to be dark; everywhere else it is light. */
-export function textTone(time: TimeOfDay, weather: Weather): 'ink' | 'paper' {
+export function textTone({ time, weather }: Scene): 'ink' | 'paper' {
   return time !== 'night' && weather !== 'sunny' ? 'ink' : 'paper';
 }

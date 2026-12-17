@@ -1,16 +1,15 @@
 import { useScene } from '../hooks/scene';
 import styles from './Header.module.css';
 
-/** Dark mode for the inner pages. It is the same setting as picking night on the home page. */
 export function ThemeToggle() {
-  const { theme, setTime } = useScene();
+  const { theme, setTheme } = useScene();
   const dark = theme === 'dark';
   return (
     <button
       type="button"
       className={styles.iconButton}
       onClick={() => {
-        setTime(dark ? 'day' : 'night');
+        setTheme(dark ? 'light' : 'dark');
       }}
       aria-pressed={dark}
       aria-label="Dark mode"

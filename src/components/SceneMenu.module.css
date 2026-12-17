@@ -1,0 +1,159 @@
+.root {
+  position: relative;
+  color: #fff;
+}
+
+.button,
+.menu {
+  background: rgb(12 22 20 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  backdrop-filter: blur(10px);
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Phones: keep the button on one row with the contact icons. */
+@media (max-width: 480px) {
+  .place {
+    display: none;
+  }
+}
+
+.button:hover {
+  background: rgb(12 22 20 / 0.88);
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 2;
+  width: min(19rem, 100vw - 2 * var(--gutter));
+  padding: 1rem;
+  border-radius: 1rem;
+  background: rgb(12 22 20 / 0.88);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu {
+    transform-origin: bottom right;
+    animation: expand 0.16s ease-out;
+  }
+}
+
+@keyframes expand {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.live strong,
+.live small {
+  display: block;
+  line-height: 1.35;
+}
+
+.live small {
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.85rem;
+}
+
+.live input {
+  appearance: none;
+  flex: none;
+  width: 2.75rem;
+  height: 1.6rem;
+  margin: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at center, #fff 0 0.5rem, transparent 0.55rem) -0.57rem 0 no-repeat,
+    rgb(255 255 255 / 0.28);
+  cursor: pointer;
+  transition: background-position 0.15s;
+}
+
+.live input:checked {
+  background-position:
+    0.57rem 0,
+    0 0;
+  background-color: #4f9a72;
+}
+
+.group {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  margin-bottom: 0.25rem;
+  padding: 0;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.85rem;
+}
+
+.option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.45rem 0;
+  border-radius: 0.6rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.option:has(:checked) {
+  background: #fffaf0;
+  color: #14201c;
+}
+
+.option:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.credit {
+  margin: 0.9rem 0 0;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.8rem;
+}
+
+.credit a {
+  color: inherit;
+}

@@ -13,6 +13,9 @@ export const profile: Profile = {
     'Use this second paragraph for what you are working on or studying now, and something small that makes you sound like a person.',
   ],
   email: 'you@example.com',
-  links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/your-profile-name' }],
+  links: [
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/your-profile-name' },
+    { label: 'GitHub', href: 'https://github.com/bentzco' },
+  ],
   resumePdf: 'resume.pdf',
 };

@@ -1,9 +1,10 @@
-.home {
+.hero {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: max(100svh, 24rem);
+  /* A sliver of the next section shows below, so it is clear the page scrolls. */
+  min-height: max(100svh - 2.5rem, 24rem);
   isolation: isolate;
 }
 
@@ -39,30 +40,30 @@
   );
 }
 
-.home[data-time='sunrise'] .wash {
+.hero[data-time='sunrise'] .wash {
   --c: 52 44 92;
 }
 
-.home[data-time='sunset'] .wash {
+.hero[data-time='sunset'] .wash {
   --c: 46 32 92;
 }
 
-.home[data-time='night'] .wash {
+.hero[data-time='night'] .wash {
   --c: 8 16 44;
   opacity: 0.5;
 }
 
-.home[data-tone='ink'] .wash {
+.hero[data-tone='ink'] .wash {
   --c: 255 255 255;
   opacity: 0.7;
 }
 
-.home[data-tone='paper'] .intro {
+.hero[data-tone='paper'] .intro {
   color: #fff;
   text-shadow: 0 1px 12px rgb(8 22 44 / 0.35);
 }
 
-.home[data-tone='ink'] .intro {
+.hero[data-tone='ink'] .intro {
   color: #14201c;
 }
 
@@ -89,17 +90,10 @@
 
 .bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding-block: 1rem max(1rem, env(safe-area-inset-bottom));
-}
-
-@media (max-width: 640px) {
-  .bar {
-    flex-direction: column-reverse;
-  }
 }
 
 /* Upright screens: the words span the full width, so the wash is an even fade from the top. */

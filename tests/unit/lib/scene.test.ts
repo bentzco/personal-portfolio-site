@@ -1,41 +1,65 @@
 import { describe, expect, it } from 'vitest';
 import {
-  TIME_KEY,
-  defaultTime,
-  readTime,
-  readWeather,
+  SCENE_KEY,
+  THEME_KEY,
+  autoTheme,
+  pictureFor,
+  readScene,
+  readTheme,
   save,
   textTone,
-  themeFor,
 } from '../../../src/lib/scene';
+
+const store = (initial: Record<string, string> = {}) => {
+  const m = new Map(Object.entries(initial));
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  };
+};
 
 describe('scene', () => {
   it('reads only valid stored choices', () => {
-    expect(readTime({ getItem: () => 'sunset' })).toBe('sunset');
-    expect(readTime({ getItem: () => 'teatime' })).toBeNull();
-    expect(readWeather({ getItem: () => 'snowy' })).toBe('snowy');
-    expect(readWeather(undefined)).toBeNull();
+    expect(readScene(store({ [SCENE_KEY]: 'sunset-snowy' }))).toEqual({
+      time: 'sunset',
+      weather: 'snowy',
+    });
+    for (const bad of ['teatime-snowy', 'sunset', 'sunset-frogs', ''])
+      expect(readScene(store({ [SCENE_KEY]: bad }))).toBeNull();
+    expect(readTheme(store({ [THEME_KEY]: 'dark' }))).toBe('dark');
+    expect(readTheme(store({ [THEME_KEY]: 'purple' }))).toBeNull();
+    expect(readScene(undefined)).toBeNull();
+  });
+  it('saves a choice and forgets it again', () => {
+    const s = store();
+    save(s, SCENE_KEY, 'day-rainy');
+    expect(readScene(s)).toEqual({ time: 'day', weather: 'rainy' });
+    save(s, SCENE_KEY, null);
+    expect(readScene(s)).toBeNull();
   });
   it('survives blocked storage', () => {
     const blocked = () => {
       throw new Error('blocked');
     };
-    expect(readTime({ getItem: blocked })).toBeNull();
+    const s = { getItem: blocked, setItem: blocked, removeItem: blocked };
+    expect(readScene(s)).toBeNull();
     expect(() => {
-      save({ setItem: blocked }, TIME_KEY, 'day');
+      save(s, SCENE_KEY, 'day-sunny');
     }).not.toThrow();
   });
-  it('starts at night for dark-mode visitors and follows the clock for everyone else', () => {
-    expect(defaultTime(true, 12)).toBe('night');
-    expect([6, 12, 18].map((h) => defaultTime(false, h))).toEqual(['sunrise', 'day', 'sunset']);
+  it('goes dark at night, or when the system asks', () => {
+    expect(autoTheme('night', false)).toBe('dark');
+    expect(autoTheme('day', true)).toBe('dark');
+    expect(autoTheme('day', false)).toBe('light');
   });
-  it('only night is dark, so the theme never flips with the clock', () => {
-    expect(themeFor('night')).toBe('dark');
-    for (let h = 0; h < 24; h++) expect(themeFor(defaultTime(false, h))).toBe('light');
+  it('cloudy borrows the rainy picture', () => {
+    expect(pictureFor({ time: 'day', weather: 'cloudy' })).toBe('day-rainy');
+    expect(pictureFor({ time: 'day', weather: 'snowy' })).toBe('day-snowy');
   });
   it('uses dark text only over pale overcast skies', () => {
-    expect(textTone('day', 'snowy')).toBe('ink');
-    expect(textTone('day', 'sunny')).toBe('paper');
-    expect(textTone('night', 'snowy')).toBe('paper');
+    expect(textTone({ time: 'day', weather: 'cloudy' })).toBe('ink');
+    expect(textTone({ time: 'day', weather: 'sunny' })).toBe('paper');
+    expect(textTone({ time: 'night', weather: 'snowy' })).toBe('paper');
   });
 });

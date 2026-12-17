@@ -17,7 +17,7 @@ try {
   const page = await browser.newPage();
   await page.emulateMedia({ media: 'print', colorScheme: 'light' });
   await page.addInitScript(() => {
-    localStorage.setItem('pnw-time', 'day');
+    localStorage.setItem('pnw-theme', 'light');
   });
   await page.goto('http://localhost:4174/#/resume', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { level: 1 }).waitFor();

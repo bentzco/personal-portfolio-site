@@ -1,11 +1,22 @@
 export type Point = readonly [x: number, y: number];
 
-/** The three stops on the site, in the order the trail visits them. */
+/** The three stops on the site, in order. Each is a section of the home page with its own address. */
 export const WAYPOINTS = [
-  { to: '/about', label: 'About' },
-  { to: '/experience', label: 'Experience' },
-  { to: '/projects', label: 'Projects' },
+  { id: 'about', to: '/about', label: 'About' },
+  { id: 'experience', to: '/experience', label: 'Experience' },
+  { id: 'projects', to: '/projects', label: 'Projects' },
 ] as const;
+export type SectionId = (typeof WAYPOINTS)[number]['id'];
+
+/** Which section an address points at; null for the top of the page or another page entirely. */
+export function sectionAt(pathname: string): SectionId | null {
+  return WAYPOINTS.find((w) => w.to === pathname)?.id ?? null;
+}
+
+/** Addresses that all show the one scrolling home page. */
+export function isHome(pathname: string): boolean {
+  return pathname === '/' || sectionAt(pathname) !== null;
+}
 
 /** Catmull-Rom spline through the points, as cubic Béziers. */
 export function smoothPath(points: readonly Point[]): string {

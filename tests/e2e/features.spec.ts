@@ -1,33 +1,91 @@
-import { test, expect } from './fixtures';
+import { test, expect, axeScan } from './fixtures';
 import type { Page } from './fixtures';
 import { projects } from '../../content/projects';
-import { TIMES, WEATHERS } from '../../src/lib/scene';
+import { TIMES, WEATHERS, pictureFor } from '../../src/lib/scene';
 
 // Taken from content, so the tests keep working when it changes.
 const CASE_STUDY = `#/projects/${projects[0]!.slug}`;
 const TAG = projects[0]!.tags[0]!;
 const PAGES = ['About', 'Experience', 'Projects'] as const;
 
-test.describe('trail navigation', () => {
-  for (const start of ['#/', '#/resume']) {
-    test(`waypoints lead to each page, starting from ${start}`, async ({ page }) => {
-      for (const name of PAGES) {
-        await page.goto(start);
-        const nav = page.getByRole('navigation', { name: 'Main' });
-        await expect(nav.getByRole('link')).toHaveText([...PAGES]);
-        await nav.getByRole('link', { name }).click();
-        await expect(page).toHaveURL(new RegExp(`#/${name.toLowerCase()}$`));
-        await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
-        await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
-      }
-    });
-  }
+/** Opens the scene menu (if needed) and picks something in it. */
+const pick = async (page: Page, name: string) => {
+  const button = page.getByRole('button', { name: /Change the scene/ });
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+  await page.getByRole('radio', { name, exact: true }).check();
+};
+const scene = (page: Page) => page.getByTestId('scenery');
 
-  test('the Projects waypoint stays current inside a case study', async ({ page }) => {
+test.describe('one scrolling page', () => {
+  test('scrolling runs from the mountain through every section to the contact icons', async ({
+    page,
+  }) => {
+    await page.goto('#/');
+    const header = page.locator('header').first();
+    await expect(header).toHaveAttribute('data-tucked', 'true');
+    const trail = page.getByRole('navigation', { name: 'Sections' });
+    for (const name of PAGES) {
+      await page.locator(`#${name.toLowerCase()}`).evaluate((el: HTMLElement) => {
+        window.scrollTo({ top: el.offsetTop, behavior: 'instant' });
+      });
+      await expect(header).toHaveAttribute('data-tucked', 'false');
+      await expect(trail.locator('[aria-current]')).toHaveText(name);
+    }
+    await page.evaluate(() => {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+    });
+    await expect(
+      page.getByRole('contentinfo').getByRole('list', { name: 'Contact' }),
+    ).toBeInViewport();
+    await page.evaluate(() => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+    await expect(header).toHaveAttribute('data-tucked', 'true');
+  });
+
+  test('the next section peeks in at the bottom of the first screen', async ({ page }) => {
+    await page.goto('#/');
+    await expect(page.locator('#about')).toBeInViewport();
+  });
+
+  test('signs on the mountain lead to their sections', async ({ page }) => {
+    for (const name of PAGES) {
+      await page.goto('#/');
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
+      await expect(page).toHaveURL(new RegExp(`#/${name.toLowerCase()}$`));
+      await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeFocused();
+      await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeInViewport();
+    }
+  });
+
+  test('a section has its own address, from a fresh tab or another page', async ({ page }) => {
+    await page.goto('#/experience');
+    const heading = page.getByRole('heading', { level: 2, name: 'Experience' });
+    await expect(heading).toBeInViewport();
+    await page.goto('#/resume');
+    await page
+      .getByRole('navigation', { name: 'Sections' })
+      .getByRole('link', { name: 'Experience' })
+      .click();
+    await expect(heading).toBeInViewport();
+    // Scroll away, then use the same link again.
+    await page.evaluate(() => {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+    });
+    await page
+      .getByRole('navigation', { name: 'Sections' })
+      .getByRole('link', { name: 'Experience' })
+      .click();
+    await expect(heading).toBeInViewport();
+  });
+
+  test('a case study marks Projects in the header and leads back there', async ({ page }) => {
     await page.goto(CASE_STUDY);
     await expect(
-      page.getByRole('navigation', { name: 'Main' }).locator('[aria-current="page"]'),
+      page.getByRole('navigation', { name: 'Sections' }).locator('[aria-current]'),
     ).toHaveText('Projects');
+    await page.getByRole('link', { name: /All projects/ }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Projects' })).toBeInViewport();
   });
 
   test('home waypoints stay on screen and clear of everything else', async ({ page }) => {
@@ -48,7 +106,7 @@ test.describe('trail navigation', () => {
       const boxes = await page.evaluate(() =>
         [
           ...document.querySelectorAll(
-            'nav[aria-label="Main"] a, h1, h1 + p, ul[aria-label="Contact"], fieldset',
+            'nav[aria-label="Main"] a, h1, h1 + p, #top ul[aria-label="Contact"], button[aria-expanded]',
           ),
         ].map((el) => {
           const range = document.createRange();
@@ -64,7 +122,7 @@ test.describe('trail navigation', () => {
         }),
       );
       const size = `${width}x${height}`;
-      expect(boxes).toHaveLength(8);
+      expect(boxes).toHaveLength(7);
       for (const b of boxes) {
         expect(b.l, `${b.name} left at ${size}`).toBeGreaterThanOrEqual(0);
         expect(b.r, `${b.name} right at ${size}`).toBeLessThanOrEqual(width);
@@ -80,33 +138,105 @@ test.describe('trail navigation', () => {
   });
 });
 
-test.describe('scenery', () => {
+test.describe('live scenery', () => {
+  test('shows the time and weather on Mount Hood', async ({ page, mountain }) => {
+    mountain.weather = 73;
+    await mountain.setTime('2026-12-16T16:25:00-08:00');
+    await page.goto('#/');
+    await expect(scene(page)).toHaveAttribute('data-scene', 'sunset-snowy');
+    await expect(page.getByTestId('snowy')).toBeVisible();
+    const button = page.getByRole('button', { name: /Change the scene/ });
+    await expect(button).toContainText('32°F');
+    await button.click();
+    await expect(page.getByText('Snow, 32°F at the summit')).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Live from Mount Hood' })).toBeChecked();
+  });
+
+  test('loads only the picture it needs', async ({ page, mountain }) => {
+    mountain.weather = 45;
+    const pictures = new Set<string>();
+    let forecasts = 0;
+    page.on('request', (r) => {
+      if (r.url().includes('open-meteo')) forecasts++;
+      const m = /scenery\/(.+)-(wide|tall)\.webp/.exec(r.url());
+      if (m?.[1] && !m[1].startsWith('mask')) pictures.add(m[1]);
+    });
+    await page.goto('#/');
+    await expect(scene(page)).toHaveAttribute('data-scene', 'day-cloudy');
+    await page.waitForLoadState('networkidle');
+    expect([...pictures]).toEqual(['day-rainy']);
+    expect(forecasts).toBe(1);
+  });
+
+  test('still works when the weather service is down', async ({ page, mountain }) => {
+    mountain.weather = 'down';
+    await page.goto('#/');
+    await expect(scene(page).locator('img')).toHaveAttribute('src', /day-sunny/);
+    await page.getByRole('button', { name: /Change the scene/ }).click();
+    await expect(page.getByText('Weather unavailable right now')).toBeVisible();
+  });
+
+  test('a picked scene stays until live is switched back on', async ({ page }) => {
+    await page.goto('#/');
+    await pick(page, 'Sunset');
+    await pick(page, 'Rainy');
+    await expect(scene(page)).toHaveAttribute('data-scene', 'sunset-rainy');
+    await page.reload();
+    await expect(scene(page)).toHaveAttribute('data-scene', 'sunset-rainy');
+    await page.getByRole('button', { name: /Change the scene/ }).click();
+    const live = page.getByRole('switch', { name: 'Live from Mount Hood' });
+    await expect(live).not.toBeChecked();
+    await live.check();
+    await expect(scene(page)).toHaveAttribute('data-scene', 'day-sunny');
+    await page.reload();
+    await expect(scene(page)).toHaveAttribute('data-scene', 'day-sunny');
+  });
+
+  test('the menu closes on Escape, returning focus, and on a click elsewhere', async ({ page }) => {
+    await page.goto('#/');
+    const button = page.getByRole('button', { name: /Change the scene/ });
+    const menu = page.getByRole('switch', { name: 'Live from Mount Hood' });
+    await button.click();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await button.click();
+    await page.getByRole('heading', { level: 1 }).click({ force: true });
+    await expect(menu).toHaveCount(0);
+  });
+
+  test('the open menu fits on small screens and passes axe', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [width, height] of [
+      [320, 568],
+      [844, 390],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('#/');
+      await page.getByRole('button', { name: /Change the scene/ }).click();
+      const menu = page.getByRole('switch', { name: 'Live from Mount Hood' }).locator('../..');
+      const box = (await menu.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      const { blocking, summary } = await axeScan(page);
+      expect(blocking, summary.join('\n')).toHaveLength(0);
+      await page.reload();
+    }
+  });
+
   test('every hour and weather has its pictures', async ({ page }) => {
     test.skip(test.info().project.name !== 'desktop-chromium', 'same files everywhere');
     await page.goto('#/');
-    for (const t of TIMES)
-      for (const w of WEATHERS)
+    for (const time of TIMES)
+      for (const weather of WEATHERS)
         for (const part of ['wide', 'tall', 'clouds']) {
-          const url = new URL(`scenery/${t}-${w}-${part}.webp`, page.url()).toString();
+          const name = pictureFor({ time, weather });
+          const url = new URL(`scenery/${name}-${part}.webp`, page.url()).toString();
           const res = await page.request.get(url);
           expect(res.headers()['content-type'], url).toContain('image/webp');
         }
-  });
-
-  test('controls change the scene and the choice survives a reload', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('#/');
-    const scene = page.getByTestId('scenery');
-    await page.getByRole('radio', { name: 'Sunset' }).check();
-    await page.getByRole('radio', { name: 'Snowy' }).check();
-    await expect(scene).toHaveAttribute('data-scene', 'sunset-snowy');
-    await expect(page.getByTestId('snowy')).toBeVisible();
-    await page.getByRole('radio', { name: 'Rainy' }).check();
-    await expect(page.getByTestId('rainy')).toBeVisible();
-    await expect(page.getByTestId('snowy')).toHaveCount(0);
-    await page.reload();
-    await expect(scene).toHaveAttribute('data-scene', 'sunset-rainy');
-    await expect(page.getByRole('radio', { name: 'Sunset' })).toBeChecked();
   });
 
   test('clouds load from the right place in the built site', async ({ page }) => {
@@ -117,23 +247,12 @@ test.describe('scenery', () => {
 
   test('the new picture fades in and the old one is cleaned up', async ({ page }) => {
     await page.goto('#/');
-    await page.getByRole('radio', { name: 'Day' }).check();
-    await page.getByRole('radio', { name: 'Night' }).check();
-    const pictures = page.getByTestId('scenery').locator('img');
+    await expect(scene(page).locator('img')).toHaveAttribute('src', /day-sunny/);
+    await pick(page, 'Night');
+    const pictures = scene(page).locator('img');
     await expect(pictures).toHaveCount(1);
     await expect(pictures).toHaveAttribute('src', /night-sunny/);
-    await expect(page.getByTestId('scenery').locator('[data-ready="true"]')).toHaveCount(1);
-  });
-
-  test('night is dark mode on every page', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('#/');
-    await page.getByRole('radio', { name: 'Night' }).check();
-    await page.goto('#/about');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.getByRole('button', { name: 'Dark mode' }).click();
-    await page.goto('#/');
-    await expect(page.getByRole('radio', { name: 'Day' })).toBeChecked();
+    await expect(scene(page).locator('[data-ready="true"]')).toHaveCount(1);
   });
 
   for (const weather of ['Rainy', 'Snowy'])
@@ -145,7 +264,7 @@ test.describe('scenery', () => {
           return (c as HTMLCanvasElement).toDataURL();
         });
       await page.goto('#/');
-      await page.getByRole('radio', { name: weather }).check();
+      await pick(page, weather);
       const a = await frame();
       await expect.poll(frame).not.toBe(a);
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -160,7 +279,7 @@ test.describe('project gallery (PRT-11)', () => {
   test('tag filter narrows cards, reflects in URL and survives reload', async ({ page }) => {
     await page.goto('#/projects');
     const group = page.getByRole('group', { name: 'Filter projects by skill' });
-    const cards = page.locator('main h2');
+    const cards = page.locator('#projects h3');
     // Expected counts come from content, so the test never reads a half-rendered list.
     const total = projects.length;
     const filtered = projects.filter((p) => p.tags.includes(TAG)).length;
@@ -171,7 +290,7 @@ test.describe('project gallery (PRT-11)', () => {
       (url) => new URLSearchParams(url.hash.split('?')[1]).get('tag') === TAG,
     );
     await expect(cards).toHaveCount(filtered);
-    for (const tags of await page.locator('main li ul[aria-label="Skills"]').allInnerTexts())
+    for (const tags of await page.locator('#projects li ul[aria-label="Skills"]').allInnerTexts())
       expect(tags).toContain(TAG);
     await page.reload();
     await expect(group.getByRole('button', { name: TAG, exact: true })).toHaveAttribute(
@@ -195,9 +314,9 @@ test.describe('project gallery (PRT-11)', () => {
 
   test('every card opens a case study with problem, approach, result', async ({ page }) => {
     await page.goto('#/projects');
-    await expect(page.locator('main h2 a')).toHaveCount(projects.length);
+    await expect(page.locator('#projects h3 a')).toHaveCount(projects.length);
     const links = await page
-      .locator('main h2 a')
+      .locator('#projects h3 a')
       .evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
     expect(links.length).toBeGreaterThan(0);
     for (const href of links) {
@@ -212,7 +331,7 @@ test.describe('project gallery (PRT-11)', () => {
     page,
   }) => {
     await page.goto('#/projects');
-    await page.locator('main h2 a').first().click();
+    await page.locator('#projects h3 a').first().click();
     await expect(page.locator('h1')).toBeFocused();
     await expect
       .poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 })
@@ -247,12 +366,13 @@ test.describe('resume (PRT-13)', () => {
 });
 
 test.describe('contact icons', () => {
-  test('email, LinkedIn and resume on every page; no phone', async ({ page }) => {
-    for (const route of ['#/', '#/about']) {
+  test('email, LinkedIn, GitHub and resume on every page; no phone', async ({ page }) => {
+    for (const route of ['#/', '#/resume']) {
       await page.goto(route);
-      const contact = page.getByRole('list', { name: 'Contact' });
+      const contact = page.getByRole('contentinfo').getByRole('list', { name: 'Contact' });
       await expect(contact.locator('a[href^="mailto:"]')).toHaveCount(1);
       await expect(contact.locator('a[href*="linkedin.com/in/"]')).toHaveCount(1);
+      await expect(contact.locator('a[href^="https://github.com/"]')).toHaveCount(1);
       await expect(contact.getByRole('link', { name: 'Resume' })).toHaveCount(1);
       await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
     }
@@ -315,21 +435,21 @@ test.describe('easter egg (PRT-16)', () => {
 test.describe('round 1 fixes', () => {
   test('unknown tag shows the empty state with a way back', async ({ page }) => {
     await page.goto('#/projects?tag=Cobol');
-    const main = page.getByRole('main');
+    const main = page.locator('#projects');
     await expect(main.getByText(/No projects are tagged/)).toBeVisible();
-    await expect(main.locator('h2')).toHaveCount(0);
+    await expect(main.locator('h3')).toHaveCount(0);
     await expect(main.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
     await main.getByRole('button', { name: 'Show all projects' }).click();
-    await expect(main.locator('h2').first()).toBeVisible();
+    await expect(main.locator('h3').first()).toBeVisible();
     await expect(page).not.toHaveURL(/tag=/);
   });
 
   test('route change jumps to top instantly', async ({ page }) => {
     await page.goto('#/projects');
-    await page.locator('main h2 a').first().click();
+    await page.locator('#projects h3 a').first().click();
     await page.waitForTimeout(50);
     expect(await page.evaluate(() => window.scrollY)).toBeLessThan(5);
   });

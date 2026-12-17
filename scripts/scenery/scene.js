@@ -51,26 +51,40 @@ float ridged(vec2 p, int oct) {
   return s;
 }
 
+// Mount Hood's real elevation. uDemView turns picture coordinates (km from the summit, right and
+// away) into east and north.
+uniform sampler2D uDem;
+uniform mat2 uDemView;
+const float DEM_KM = 28.0;
+const float DATUM = 0.53; // subtracted so the viewer's ridge sits at CAM_Y
+
+// Cubic B-spline through four bilinear taps: the 14 m samples must not show as facets.
+float demAt(vec2 uv) {
+  vec2 size = vec2(textureSize(uDem, 0));
+  vec2 st = uv * size - 0.5, i = floor(st), f = st - i;
+  vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+  vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+  vec2 w3 = f * f * f / 6.0;
+  vec2 w2 = 1.0 - w0 - w1 - w3;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 a = (i - 0.5 + w1 / g0) / size, b = (i + 1.5 + w3 / g1) / size;
+  return g0.y * (g0.x * textureLod(uDem, a, 0.0).r + g1.x * textureLod(uDem, vec2(b.x, a.y), 0.0).r)
+    + g1.y * (g0.x * textureLod(uDem, vec2(a.x, b.y), 0.0).r + g1.x * textureLod(uDem, b, 0.0).r);
+}
+
 float terrain(vec2 p, int oct) {
-  // Forested foothills.
-  float hills = eroded(p * 0.42 + vec2(4.3, 1.7), min(oct, 9));
-  float h = 0.02 + 0.62 * hills;
-  h += 0.22 * smoothstep(3.0, 7.5, p.y) * fbm(p * 0.33 + 5.0, 3);
-  // The volcano: steep summit, long concave apron, gullies that fan out downhill.
-  vec2 m = p - MTN;
-  vec2 warp = vec2(fbm(p * 0.9 + 3.0, 4), fbm(p * 0.9 + 31.0, 4)) - 0.47;
-  vec2 mw = m + warp * 0.5 * smoothstep(0.0, 1.6, length(m));
-  mw.x *= mw.x > 0.0 ? 0.93 : 1.06;
-  float r = sqrt(dot(mw, mw) + 0.0035);
-  float ang = atan(mw.x, -mw.y);
-  float cone = 2.62 * exp(-pow(r / 2.02, 0.98));
-  float env = smoothstep(0.02, 0.75, r) * exp(-r * 0.42);
-  float gul = ridged(vec2(ang * 2.6 + 4.0, r * 0.55 + 2.0), min(oct, 8));
-  float rock = eroded(p * 2.3 + 11.0, oct);
-  h = mix(h, 0.30 + 0.3 * hills, exp(-r * r * 0.05) * 0.6);
-  h += cone + env * (0.52 * (gul - 0.32) + 0.34 * (rock - 0.55));
+  vec2 en = uDemView * (p - MTN);
+  vec2 uv = vec2(en.x, -en.y) / DEM_KM + 0.5;
+  float h = demAt(clamp(uv, 0.002, 0.998)) * 0.001 - DATUM;
+  // Past the edge of the survey, settle into low hills.
+  vec2 edge = abs(uv - 0.5);
+  h = mix(h, 0.25 + 0.5 * eroded(p * 0.42, 6), smoothstep(0.44, 0.497, max(edge.x, edge.y)));
+  // Rock texture finer than the survey can see; strongest on the open upper mountain.
+  float bare = smoothstep(1.15, 1.75, h);
+  if (oct > 6) h += mix(0.010, 0.040, bare) * (eroded(p * 6.5 + 11.0, oct - 3) - 0.55);
   // The ridge the viewer stands on, falling away into the valley.
-  float fg = CAM_Y - 0.020 - 0.21 * max(p.y, 0.0) - 0.02 * p.y * p.y + 0.5 * min(p.y, 0.0) + 0.035 * (fbm(p * 7.0, 5) - 0.5) * smoothstep(0.0, 0.5, p.y)
+  float fg = CAM_Y - 0.020 - 0.21 * max(p.y, 0.0) - 0.02 * p.y * p.y + 0.5 * min(p.y, 0.0)
+    + 0.035 * (fbm(p * 7.0, 5) - 0.5) * smoothstep(0.0, 0.5, p.y)
     + 0.030 * smoothstep(0.05, 0.16, abs(p.x - 0.02)) * exp(-abs(p.y) * 1.5);
   float k = 0.08;
   float t = clamp(0.5 + 0.5 * (h - fg) / k, 0.0, 1.0);
@@ -197,11 +211,11 @@ void main() {
   vec3 alb = mix(ground, rock, alpine);
 
   // Snow gathers high up, in hollows and on gentler slopes.
-  float line = mix(1.93, -0.6, uSnow);
+  float line = mix(1.46, -0.6, uSnow);
   float sn = smoothstep(line, line + 0.42, h + 0.62 * (n1 - 0.5) + 0.35 * (0.5 - conc));
-  float hold = smoothstep(mix(0.50, 0.40, uSnow), mix(0.68, 0.60, uSnow), mix(n.y, nb.y, 0.45) + 0.10 * (n2 - 0.5) + 0.22 * (0.5 - conc));
+  float hold = smoothstep(mix(0.60, 0.40, uSnow), mix(0.80, 0.60, uSnow), mix(n.y, nb.y, 0.45) + 0.10 * (n2 - 0.5) + 0.22 * (0.5 - conc));
   sn *= hold;
-  alb = mix(alb, vec3(0.86, 0.89, 0.93), sn);
+  alb = mix(alb, vec3(0.66, 0.69, 0.74), sn);
 
   alb *= mix(1.0, 0.30, uSnow * smoothstep(1.55, 1.25, h) * smoothstep(0.2, 0.4, dist));
 
@@ -609,9 +623,10 @@ function prog(vs, fs) {
   }
   return { p, u };
 }
+const everywhere = { uDem: 5 };
 function use(pr, vals) {
   gl.useProgram(pr.p);
-  for (const [k, v] of Object.entries(vals)) {
+  for (const [k, v] of Object.entries({ ...everywhere, ...vals })) {
     const u = pr.u[k];
     if (!u) continue;
     if (u.type === gl.FLOAT) gl.uniform1f(u.loc, v);
@@ -620,6 +635,7 @@ function use(pr, vals) {
     else if (u.type === gl.FLOAT_VEC2) gl.uniform2fv(u.loc, v);
     else if (u.type === gl.FLOAT_VEC3) gl.uniform3fv(u.loc, v);
     else if (u.type === gl.FLOAT_VEC4) gl.uniform4fv(u.loc, v);
+    else if (u.type === gl.FLOAT_MAT2) gl.uniformMatrix2fv(u.loc, false, v);
   }
 }
 function tex(w, h, data = null) {
@@ -888,7 +904,21 @@ function present(acc, vals) {
   return cv.toDataURL('image/png');
 }
 
-export function setup() {
+/** `bearing` is where the viewer stands, in degrees clockwise from north of the summit. */
+export function setup({ w, h, data }, bearing = 300) {
+  const t = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE5);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, w, h, 0, gl.RED, gl.FLOAT, data);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+    gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
+  // The summit sits a little right of centre, so the camera heads a little left of it.
+  const heading = ((bearing + 180) * Math.PI) / 180 - Math.atan2(1.95, 12.0);
+  const [fe, fn] = [Math.sin(heading), Math.cos(heading)];
+  everywhere.uDemView = [fn, -fe, fe, fn];
   buildGrid();
   return plant();
 }

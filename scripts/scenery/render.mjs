@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
+import { readDem } from './dem.mjs';
 
 const arg = (k, d) => {
   const a = process.argv.find((x) => x === `--${k}` || x.startsWith(`--${k}=`));
@@ -19,8 +20,12 @@ const only = arg('only', '');
 const parts = arg('parts', 'wide,tall,clouds,masks').split(',');
 mkdirSync(out, { recursive: true });
 
+const dem = readDem();
+const bearing = Number(arg('bearing', 300));
+
 const here = import.meta.dirname;
 const server = createServer((q, r) => {
+  if (q.url === '/dem') return r.end(Buffer.from(dem.data.buffer));
   const f = { '/scene.js': 'scene.js', '/lights.js': 'lights.js' }[q.url];
   r.setHeader('content-type', f ? 'text/javascript' : 'text/html');
   r.end(f ? readFileSync(join(here, f)) : '<!doctype html><title>scenery</title>');
@@ -47,15 +52,26 @@ function save(name, dataUrl, args) {
   console.log(`  ${name}.webp  ${(statSync(webp).size / 1024).toFixed(0)} KB`);
 }
 
+// Night needs more to avoid banding; falling snow hides a lot, and phones wait for these.
+const quality = (t, k, frame) =>
+  k === 'snowy' && frame === 'tall' ? '48' : t === 'night' ? '74' : '66';
+
 try {
   console.log(
-    await page.evaluate(async () => {
-      const [S, L] = await Promise.all([import('/scene.js'), import('/lights.js')]);
-      Object.assign(window, { S, L });
-      const d = document.createElement('canvas').getContext('webgl2');
-      const i = d.getExtension('WEBGL_debug_renderer_info');
-      return { gpu: i && d.getParameter(i.UNMASKED_RENDERER_WEBGL), ...S.setup() };
-    }),
+    await page.evaluate(
+      async ([w, h, bearing]) => {
+        const [S, L] = await Promise.all([import('/scene.js'), import('/lights.js')]);
+        Object.assign(window, { S, L });
+        const data = new Float32Array(await (await fetch('/dem')).arrayBuffer());
+        const d = document.createElement('canvas').getContext('webgl2');
+        const i = d.getExtension('WEBGL_debug_renderer_info');
+        return {
+          gpu: i && d.getParameter(i.UNMASKED_RENDERER_WEBGL),
+          ...S.setup({ w, h, data }, bearing),
+        };
+      },
+      [dem.w, dem.h, bearing],
+    ),
   );
   const { times, kinds } = await page.evaluate(() => ({
     times: window.L.TIME_NAMES,
@@ -73,7 +89,7 @@ try {
           ([f, t, k, o]) => window.S.renderView(f, window.L.light(t, k), o),
           [frame, t, k, opts],
         );
-        save(`${name}-${frame}`, url, ['-q', t === 'night' ? '74' : '66', '-sharp_yuv']);
+        save(`${name}-${frame}`, url, ['-q', quality(t, k, frame), '-sharp_yuv']);
         console.log(`    ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       }
       if (parts.includes('clouds')) {

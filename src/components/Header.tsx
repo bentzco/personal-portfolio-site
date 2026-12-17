@@ -1,6 +1,7 @@
-import { Link, NavLink } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { content } from '../../content';
-import { WAYPOINTS, smoothPath } from '../lib/trail';
+import { useSectionInView } from '../hooks/useSectionInView';
+import { WAYPOINTS, isHome, smoothPath } from '../lib/trail';
 import { ThemeToggle } from './ThemeToggle';
 import styles from './Header.module.css';
 
@@ -15,10 +16,18 @@ const PATH = smoothPath([
   [5, 8],
   [6, 4],
 ]);
+const PLACES = ['top', ...WAYPOINTS.map((w) => w.id)] as const;
 
 export function Header() {
+  const { pathname } = useLocation();
+  const home = isHome(pathname);
+  const inView = useSectionInView(PLACES, home);
+  // The mountain has its own, bigger trail; this one drops in once that scrolls away.
+  const tucked = home && (inView === null || inView === 'top');
+  const current = home ? inView : pathname.startsWith('/projects/') ? 'projects' : null;
+
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-over={home} data-tucked={tucked} inert={tucked}>
       <div className={`container ${styles.bar}`}>
         <Link to="/" className={styles.brand} aria-label={`${content.profile.name}, home`}>
           <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" focusable="false">
@@ -26,17 +35,17 @@ export function Header() {
           </svg>
           <span className={styles.name}>{content.profile.name}</span>
         </Link>
-        <nav aria-label="Main" className={styles.trail}>
+        <nav aria-label="Sections" className={styles.trail}>
           <svg viewBox="0 0 6 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <path d={PATH} />
           </svg>
           <ol role="list">
             {WAYPOINTS.map((w) => (
-              <li key={w.to}>
-                <NavLink to={w.to}>
+              <li key={w.id}>
+                <Link to={w.to} aria-current={w.id === current ? 'location' : undefined}>
                   <span className={styles.dot} aria-hidden="true" />
                   {w.label}
-                </NavLink>
+                </Link>
               </li>
             ))}
           </ol>

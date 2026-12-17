@@ -1,4 +1,6 @@
 // Light, sky and air for each time of day, then what each kind of weather does to it.
+// The viewer stands northwest of Mount Hood looking southeast, so the sun rises behind the
+// mountain, crosses on the right and sets behind the viewer.
 // Colours are linear light, not sRGB. Directions: +x right, +y up, +z into the picture.
 
 const dir = (az, el) => {
@@ -45,9 +47,9 @@ const TIMES = {
     clouds: { cover: 0.39, dense: 0.8, high: 0.8, gain: 0.6 },
   },
   day: {
-    uSun: dir(-84, 36),
-    uGlowDir: dir(-84, 36),
-    uSunCol: [6.6, 5.7, 4.6],
+    uSun: dir(82, 33),
+    uGlowDir: dir(82, 33),
+    uSunCol: [5.6, 4.9, 4.0],
     uAmbUp: [0.34, 0.5, 0.8],
     uAmbDown: [0.1, 0.11, 0.1],
     uZen: [0.085, 0.215, 0.53],
@@ -63,8 +65,8 @@ const TIMES = {
   },
   // Last light from behind the viewer: alpenglow on the snow.
   sunset: {
-    uSun: dir(-118, 6.2),
-    uGlowDir: dir(-118, 6.2),
+    uSun: dir(124, 7.5),
+    uGlowDir: dir(124, 7.5),
     uSunCol: [8.2, 2.75, 1.0],
     uAmbUp: [0.46, 0.46, 0.74],
     uAmbDown: [0.2, 0.14, 0.17],
@@ -94,7 +96,7 @@ const TIMES = {
     uMistCol: [0.05, 0.072, 0.125],
     uStars: 1,
     uMoon: [0.76, 0.6, 0.03, 0.95],
-    moonTall: [0.6, 0.4],
+    moonTall: [0.64, 0.86],
     exposure: 1.5,
     saturation: 0.95,
     bloom: 0.12,

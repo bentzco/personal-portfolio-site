@@ -75,7 +75,7 @@
   color: var(--accent);
 }
 
-.trail a[aria-current='page'] {
+.trail a[aria-current] {
   font-weight: 700;
 }
 
@@ -107,7 +107,7 @@
   background: var(--accent);
 }
 
-.trail a[aria-current='page'] .dot {
+.trail a[aria-current] .dot {
   --size: 18px;
   background: #f2b35e;
 }
@@ -126,6 +126,17 @@
 
 .iconButton:hover {
   background: var(--surface-2);
+}
+
+/* On the home page it floats over the content and slides away at the top. */
+.header[data-over='true'] {
+  position: fixed;
+  inset: 0 0 auto;
+  transition: transform 0.25s ease-out;
+}
+
+.header[data-tucked='true'] {
+  transform: translateY(-110%);
 }
 
 /* Phones: the mountain mark stands in for the name and the trail takes the width. */

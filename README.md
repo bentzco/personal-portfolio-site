@@ -4,12 +4,14 @@ A small portfolio set in the Pacific Northwest: React 19, TypeScript (strict) an
 
 ## What is on it
 
-- **Home:** a rendered mountain landscape with a trail through it. The three waypoints on the trail are the navigation.
-- **About, Experience, Projects:** one page each. On these pages the trail moves into the header. Projects can be filtered by skill (the filter is kept in the URL) and each has a case study page.
-- **Contact icons:** email, LinkedIn and resume, at the bottom of every page. Add a link to `content/profile.ts` and it gets an icon too (GitHub is recognised).
-- **Time and weather:** sunrise, day, sunset or night, and sunny, rainy or snowy. The choice is remembered. Night is also the site's dark mode, so the toggle on the inner pages is the same setting. First-time visitors get night if their system is in dark mode, and otherwise the picture that fits their clock.
+- **One scrolling page:** Mount Hood, then About, Experience and Projects. The signs on the mountain trail jump to each section, and a small copy of the trail drops in at the top to show where you are. Each section has its own address (`#/about`, `#/experience`, `#/projects`).
+- **Live from Mount Hood:** the scenery follows the real time of day and weather at the summit. The time comes from the sun's position, worked out in the browser; the weather comes from [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). If it can't be reached, the sky is clear.
+- **Scene menu:** the button in the corner of the scenery expands to pick a time (sunrise, day, sunset, night) and weather (sunny, cloudy, rainy, snowy), or to go back to live. A pick is remembered.
+- **Dark mode:** on when it is night in the scene or the visitor's system asks for it. The toggle in the header overrules both.
+- **Case studies:** each project has its own page. Projects can be filtered by skill (the filter is kept in the URL).
+- **Contact icons:** email, LinkedIn, GitHub and resume. They come from `links` in `content/profile.ts`.
 - **Resume:** a print-styled page built from the same content, plus a generated PDF.
-- **Easter egg:** type ↑ ↑ ↓ ↓ ← → ← → B A on any page and Bigfoot walks by.
+- **Easter egg:** type ↑ ↑ ↓ ↓ ← → ← → B A anywhere and Bigfoot walks by.
 
 Every animation stops under the `prefers-reduced-motion` setting.
 
@@ -35,9 +37,9 @@ To add a project, copy one of the objects in `content/projects.ts`, change its `
 
 ## The scenery
 
-The pictures in `public/scenery/` are made by the 3D renderer in `scripts/scenery/`: generated terrain, a few hundred thousand generated firs, and a light setup for each hour and weather. The site only ever loads the finished pictures, then adds drifting clouds, rain, snow and stars on top.
+The pictures in `public/scenery/` are made by the 3D renderer in `scripts/scenery/`. The mountain is the real Mount Hood, built from US Geological Survey elevation data and seen from the northwest, with a few hundred thousand generated firs and a light setup for each hour and weather. The site only ever loads the finished pictures, then adds drifting clouds, rain, snow and stars on top.
 
-To change them, edit `lights.js` (sun, sky, haze, exposure) or `scene.js` (terrain, trees, camera), or `bigfoot.js` for the easter egg, then run `npm run scenery`. It takes about ten minutes and needs Google Chrome, a real GPU and `cwebp` (`brew install webp`). For a quick look at one scene, run:
+To change them, edit `lights.js` (sun, sky, haze, exposure) or `scene.js` (terrain, trees, camera), or `bigfoot.js` for the easter egg, then run `npm run scenery:data` once (it downloads 17 MB of elevation data, which stays out of git) and `npm run scenery`. It takes about ten minutes and needs Google Chrome, a real GPU and `cwebp` (`brew install webp`). For a quick look at one scene, run:
 
 ```bash
 node scripts/scenery/render.mjs --draft --out=.scratch --only=day-sunny
@@ -55,6 +57,7 @@ If you move the mountain or the camera, move the trail to match in `src/componen
 | `npm run validate:content`                    | Checks `content/` against the schema                                                                                           |
 | `npm run typecheck` / `lint` / `format:check` | Static checks; lint fails on any warning                                                                                       |
 | `npm run resume:pdf`                          | Prints the resume page of the built site to `public/resume.pdf` (needs Chromium; set `CHROME_PATH` to use an installed Chrome) |
+| `npm run scenery:data`                        | Downloads Mount Hood's elevation data, needed once before rendering                                                            |
 | `npm run scenery`                             | Renders the pictures in `public/scenery/` again                                                                                |
 
 ## Notes

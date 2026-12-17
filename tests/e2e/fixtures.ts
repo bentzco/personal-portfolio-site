@@ -2,21 +2,40 @@ import { test as base, expect, type Page } from '@playwright/test';
 export type { Page };
 import AxeBuilder from '@axe-core/playwright';
 
-export const ROUTES = [
-  '#/',
-  '#/about',
-  '#/experience',
-  '#/projects',
-  '#/resume',
-  '#/does-not-exist',
-] as const;
+export const ROUTES = ['#/', '#/projects', '#/resume', '#/does-not-exist'] as const;
 
-type Fixtures = { consoleErrors: string[] };
+type Fixtures = { consoleErrors: string[]; mountain: Mountain };
+
+/** Mount Hood as the tests see it: a clear summer noon unless a test changes it. */
+interface Mountain {
+  /** WMO weather code, or 'down' for an outage. */
+  weather: number | 'down';
+  setTime: (iso: string) => Promise<void>;
+}
 
 /**
  * Every test fails if the page logs a console error or throws an uncaught exception.
  */
 export const test = base.extend<Fixtures>({
+  mountain: [
+    async ({ page }, use) => {
+      const mountain: Mountain = {
+        weather: 0,
+        setTime: (iso) => page.clock.setFixedTime(new Date(iso)),
+      };
+      await mountain.setTime('2026-06-21T12:00:00-07:00');
+      await page.route('https://api.open-meteo.com/**', (route) =>
+        mountain.weather === 'down'
+          ? route.abort()
+          : route.fulfill({
+              json: { current: { weather_code: mountain.weather, temperature_2m: 31.6 } },
+              headers: { 'access-control-allow-origin': '*' },
+            }),
+      );
+      await use(mountain);
+    },
+    { auto: true },
+  ],
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];

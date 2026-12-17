@@ -31,15 +31,19 @@ export function Particles({ kind }: { kind: ParticleKind }) {
       paint(1000);
     });
     resize.observe(canvas);
-    if (!still) {
-      const loop = (ms: number) => {
-        paint(ms);
-        frame = requestAnimationFrame(loop);
-      };
+    const loop = (ms: number) => {
+      paint(ms);
       frame = requestAnimationFrame(loop);
-    }
+    };
+    // Rest while scrolled out of sight.
+    const visible = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry?.isIntersecting && !still) frame = requestAnimationFrame(loop);
+    });
+    visible.observe(canvas);
     return () => {
       resize.disconnect();
+      visible.disconnect();
       cancelAnimationFrame(frame);
     };
   }, [kind, still]);

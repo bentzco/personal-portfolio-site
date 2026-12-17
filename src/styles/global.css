@@ -57,7 +57,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-h) + 1rem);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -87,7 +86,7 @@ h3 {
 }
 
 h2 {
-  font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+  font-size: clamp(2rem, 4.5vw, 2.9rem);
 }
 
 h3 {
@@ -139,17 +138,17 @@ ol[role='list'] {
   padding-inline: var(--gutter);
 }
 
-/* The frame every inner page shares. */
-.page {
-  padding-block: clamp(2rem, 5vw, 3.5rem) 5rem;
-  min-height: calc(100svh - var(--header-h) - 6rem);
+/* One stretch of the home page. */
+.section {
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+  scroll-margin-top: calc(var(--header-h) - 1rem);
 }
 
-.page h1 {
-  font-size: clamp(2.2rem, 5vw, 3.2rem);
+.section:nth-of-type(odd) {
+  background: var(--surface-2);
 }
 
-.page h1:focus {
+.section h2:focus {
   outline: none;
 }
 
