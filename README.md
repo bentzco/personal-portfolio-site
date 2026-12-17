@@ -57,8 +57,71 @@ If you move the mountain or the camera, move the trail to match in `src/componen
 | `npm run validate:content`                    | Checks `content/` against the schema                                                                                           |
 | `npm run typecheck` / `lint` / `format:check` | Static checks; lint fails on any warning                                                                                       |
 | `npm run resume:pdf`                          | Prints the resume page of the built site to `public/resume.pdf` (needs Chromium; set `CHROME_PATH` to use an installed Chrome) |
+| `npm run lhci`                                | Measures page speed with Lighthouse (after a build; set `CHROME_PATH` if Chrome isn't found)                                   |
 | `npm run scenery:data`                        | Downloads Mount Hood's elevation data, needed once before rendering                                                            |
 | `npm run scenery`                             | Renders the pictures in `public/scenery/` again                                                                                |
+
+## Performance
+
+Measured on 16 December 2026 at commit `adfab17`, from a local production build. **The site loads fast and runs at a steady 60 frames per second. Its weak spot is the first view of the mountain on a slow phone connection, which takes about 3 seconds.**
+
+### Page load (Lighthouse)
+
+Medians of 3 to 5 runs. The phone profile simulates a mid-range phone on slow 4G; the desktop profile simulates a 10 Mbps connection.
+
+| Page                               | Phone score | Phone main content | Desktop score | Desktop main content |
+| ---------------------------------- | ----------: | -----------------: | ------------: | -------------------: |
+| Home, live scene (snowy sunset)    |          99 |              2.3 s |           100 |                0.6 s |
+| Home, heaviest scene (sunny day)   |          99 |              2.3 s |           100 |                0.6 s |
+| Home, lightest scene (rainy night) |         100 |              1.2 s |           100 |                0.3 s |
+| Case study                         |         100 |              0.8 s |           100 |                0.2 s |
+| Resume                             |         100 |              0.8 s |           100 |                0.2 s |
+
+"Main content" is Largest Contentful Paint; under 2.5 s counts as good. Text appears first, at 0.75 s on the phone profile and 0.2 s on desktop. Every page also had no layout shift, no blocking time, and scores of 100 for accessibility, best practices and SEO.
+
+### On a throttled connection
+
+Lighthouse estimates slow networks. These are the same home page timed in Chrome with the connection really slowed down, as a phone with a 4x slower processor.
+
+| Connection | Text appears | Mountain appears | Mountain, if the weather service never answers |
+| ---------- | -----------: | ---------------: | ---------------------------------------------: |
+| Fast 4G    |        0.6 s |            1.0 s |                                          2.3 s |
+| Slow 4G    |        1.9 s |            3.0 s |                                          4.2 s |
+| 3G         |        6.3 s |             11 s |                                           11 s |
+
+### Once it is running
+
+| Device profile                                      | Rain, snow, clouds and scrolling | Slowest response to a tap | Memory (JavaScript) |
+| --------------------------------------------------- | -------------------------------: | ------------------------: | ------------------: |
+| Phone, up to 6x slower processor                    |                           60 fps |                     56 ms |                4 MB |
+| Laptop, up to 4x slower processor                   |                           60 fps |                     64 ms |                4 MB |
+| Large 2560 x 1440 screen, up to 4x slower processor |                           60 fps |                     72 ms |                4 MB |
+
+No frame took longer than 25 ms and no task blocked the page for 50 ms. Under 200 ms is a good response time. Safari's engine on a Mac also held 60 fps. Rain, snow and stars stop drawing when scrolled out of view.
+
+### Download size
+
+| What                                 |      Phone |    Desktop |
+| ------------------------------------ | ---------: | ---------: |
+| Code, styles and page (compressed)   |     100 KB |     100 KB |
+| One scene: picture, clouds and masks | 100–240 KB | 126–318 KB |
+| **First visit to the home page**     | 200–340 KB | 230–420 KB |
+
+Only the scene on show is downloaded. All of `public/scenery/` is 4.5 MB.
+
+### What could be better
+
+1. **Phones download the desktop-sized cloud strip** (50–122 KB). A smaller one for phones would be the easiest saving.
+2. **A silent weather service delays the mountain by up to 1.5 s** before the site gives up and shows a clear sky. `PATIENCE_MS` in `src/hooks/scene.tsx` sets the limit.
+3. **About 41 KB of the code goes unused on the first view**, by Lighthouse's estimate.
+4. **The resume and case study pages ask for the weather too**, although they don't show it. It is about 1 KB.
+5. **Repeat visits depend on the host.** Files in `assets/` have unique names and can be cached for a year. Scenery files keep the same names when re-rendered, so give them a shorter cache time, such as a day.
+
+### Limits of these numbers
+
+Everything ran on one Apple M4 Mac. Slowing the processor does not slow the graphics chip, so a cheap phone may drop frames that this test can't show. Nothing here was measured on a physical phone or over a real host, and the site has no visitor data yet. Check again after it goes live, for example with [PageSpeed Insights](https://pagespeed.web.dev/).
+
+GitHub Actions runs Lighthouse's phone profile on every push and fails if any score drops below 95 or the main content takes longer than 2.5 s. To run it yourself: `npm run build && npm run lhci`.
 
 ## Notes
 
