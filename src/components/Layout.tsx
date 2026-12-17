@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { Bigfoot } from './Bigfoot';
 import { Footer } from './Footer';
 import { Header } from './Header';
-import { Sasquatch } from './Sasquatch';
 import styles from './Layout.module.css';
 
 export function Layout() {
@@ -40,7 +40,7 @@ export function Layout() {
         <Outlet />
       </main>
       {isHome ? null : <Footer />}
-      <Sasquatch />
+      <Bigfoot />
     </>
   );
 }

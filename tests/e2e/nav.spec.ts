@@ -32,7 +32,10 @@ test('focused elements show a visible focus indicator', async ({ page }) => {
 test('nav stays visible after scrolling', async ({ page }) => {
   await page.goto('#/experience');
   const nav = page.getByRole('navigation').first();
-  await page.mouse.wheel(0, 2500);
+  // Not mouse.wheel: mobile WebKit does not support it.
+  await page.evaluate(() => {
+    window.scrollBy(0, 2500);
+  });
   await page.waitForTimeout(300);
   await expect(nav).toBeInViewport();
 });

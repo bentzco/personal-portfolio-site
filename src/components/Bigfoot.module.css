@@ -1,0 +1,65 @@
+.wrap {
+  /* One frame of the 12-frame strip is 420 x 480. */
+  --h: 274px;
+  --w: 240px;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  height: calc(var(--h) + 3rem);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.caption {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.figure {
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  height: var(--h);
+  background-size: 1200% 100%;
+}
+
+/* Moonlight. */
+:global([data-theme='dark']) .figure {
+  filter: brightness(0.58) saturate(0.32);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .figure {
+    left: 0;
+    animation:
+      walk var(--walk) linear both,
+      stride 1.25s steps(12) infinite;
+  }
+}
+
+@keyframes walk {
+  from {
+    transform: translateX(calc(-1 * var(--w)));
+  }
+
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes stride {
+  to {
+    background-position-x: calc(-12 * var(--w));
+  }
+}

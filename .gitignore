@@ -8,3 +8,4 @@ test-results
 .scratch
 .DS_Store
 .env
+scripts/scenery/data

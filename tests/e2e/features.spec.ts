@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import type { Page } from './fixtures';
 import { projects } from '../../content/projects';
 import { TIMES, WEATHERS } from '../../src/lib/scene';
 
@@ -146,8 +147,7 @@ test.describe('scenery', () => {
       await page.goto('#/');
       await page.getByRole('radio', { name: weather }).check();
       const a = await frame();
-      await page.waitForTimeout(300);
-      expect(await frame()).not.toBe(a);
+      await expect.poll(frame).not.toBe(a);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.waitForTimeout(300);
       const b = await frame();
@@ -285,22 +285,30 @@ test.describe('easter egg (PRT-16)', () => {
     'a',
   ];
 
-  test('Konami code summons the Sasquatch, which leaves on its own', async ({ page, isMobile }) => {
+  // Retried as a whole: on a slow machine the first keys can land before the page is listening.
+  const summon = (page: Page) =>
+    expect(async () => {
+      for (const k of konami) await page.keyboard.press(k);
+      await expect(page.getByTestId('bigfoot')).toBeVisible({ timeout: 1500 });
+    }).toPass();
+
+  test('Konami code summons Bigfoot, who walks off on his own', async ({ page, isMobile }) => {
     test.skip(isMobile, 'keyboard only');
     await page.clock.install();
     await page.goto('#/');
-    for (const k of konami) await page.keyboard.press(k);
-    await expect(page.getByTestId('sasquatch')).toBeVisible();
-    await page.clock.runFor(10_000);
-    await expect(page.getByTestId('sasquatch')).toHaveCount(0);
+    const strip = page.waitForResponse(/bigfoot\.webp$/);
+    await summon(page);
+    expect((await strip).headers()['content-type']).toContain('image/webp');
+    await page.clock.runFor(15_000);
+    await expect(page.getByTestId('bigfoot')).toHaveCount(0);
   });
 
   test('reduced motion: still figure', async ({ page, isMobile }) => {
     test.skip(isMobile, 'keyboard only');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('#/');
-    for (const k of konami) await page.keyboard.press(k);
-    await expect(page.getByTestId('sasquatch')).toHaveAttribute('data-still', 'true');
+    await summon(page);
+    await expect(page.getByTestId('bigfoot')).toHaveAttribute('data-still', 'true');
   });
 });
 

@@ -9,7 +9,7 @@ A small portfolio set in the Pacific Northwest: React 19, TypeScript (strict) an
 - **Contact icons:** email, LinkedIn and resume, at the bottom of every page. Add a link to `content/profile.ts` and it gets an icon too (GitHub is recognised).
 - **Time and weather:** sunrise, day, sunset or night, and sunny, rainy or snowy. The choice is remembered. Night is also the site's dark mode, so the toggle on the inner pages is the same setting. First-time visitors get night if their system is in dark mode, and otherwise the picture that fits their clock.
 - **Resume:** a print-styled page built from the same content, plus a generated PDF.
-- **Easter egg:** try ↑ ↑ ↓ ↓ ← → ← → B A.
+- **Easter egg:** type ↑ ↑ ↓ ↓ ← → ← → B A on any page and Bigfoot walks by.
 
 Every animation stops under the `prefers-reduced-motion` setting.
 
@@ -37,7 +37,7 @@ To add a project, copy one of the objects in `content/projects.ts`, change its `
 
 The pictures in `public/scenery/` are made by the 3D renderer in `scripts/scenery/`: generated terrain, a few hundred thousand generated firs, and a light setup for each hour and weather. The site only ever loads the finished pictures, then adds drifting clouds, rain, snow and stars on top.
 
-To change them, edit `lights.js` (sun, sky, haze, exposure) or `scene.js` (terrain, trees, camera), then run `npm run scenery`. It takes about ten minutes and needs Google Chrome, a real GPU and `cwebp` (`brew install webp`). For a quick look at one scene, run:
+To change them, edit `lights.js` (sun, sky, haze, exposure) or `scene.js` (terrain, trees, camera), or `bigfoot.js` for the easter egg, then run `npm run scenery`. It takes about ten minutes and needs Google Chrome, a real GPU and `cwebp` (`brew install webp`). For a quick look at one scene, run:
 
 ```bash
 node scripts/scenery/render.mjs --draft --out=.scratch --only=day-sunny
