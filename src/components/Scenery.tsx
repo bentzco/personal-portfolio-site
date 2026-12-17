@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { pictureFor } from '../lib/scene';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { TALL, pictureFor } from '../lib/scene';
 import type { Scene } from '../lib/scene';
 import { Particles } from './Particles';
 import styles from './Scenery.module.css';
@@ -24,6 +25,7 @@ interface Props {
  */
 export function Scenery({ scene, ready, wash, children }: Props) {
   const { time, weather } = scene;
+  const shape = useMediaQuery(TALL) ? 'tall' : 'wide';
   const target = pictureFor(scene);
   const [layers, setLayers] = useState([target]);
   const [loaded, setLoaded] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export function Scenery({ scene, ready, wash, children }: Props) {
               data-wet={!name.endsWith('sunny')}
             >
               <picture>
-                <source media="(max-aspect-ratio: 1/1)" srcSet={`scenery/${name}-tall.webp`} />
+                <source media={TALL} srcSet={`scenery/${name}-tall.webp`} />
                 <img
                   src={`scenery/${name}-wide.webp`}
                   alt=""
@@ -72,10 +74,10 @@ export function Scenery({ scene, ready, wash, children }: Props) {
                 <>
                   <div className={styles.sky}>
                     {name === 'night-sunny' ? <Particles kind="stars" /> : null}
-                    <div className={styles.clouds} style={cloudImage(name)} />
+                    <div className={styles.clouds} style={cloudImage(name, shape)} />
                   </div>
                   <div className={styles.far}>
-                    <div className={styles.scud} style={cloudImage(name)} />
+                    <div className={styles.scud} style={cloudImage(name, shape)} />
                   </div>
                 </>
               ) : null}
@@ -96,6 +98,6 @@ export function Scenery({ scene, ready, wash, children }: Props) {
 
 // Set directly rather than through a CSS variable: a relative url() inside a variable resolves
 // against the stylesheet, which lives in assets/ once built.
-function cloudImage(name: string) {
-  return { backgroundImage: `url("scenery/${name}-clouds.webp")` };
+function cloudImage(name: string, shape: 'tall' | 'wide') {
+  return { backgroundImage: `url("scenery/${name}-clouds-${shape}.webp")` };
 }

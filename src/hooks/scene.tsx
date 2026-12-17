@@ -1,13 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { FRESH_MS, cachedConditions, fetchConditions, hoodTime } from '../lib/hood';
 import type { Conditions } from '../lib/hood';
 import { SCENE_KEY, THEME_KEY, autoTheme, readScene, readTheme, save } from '../lib/scene';
 import type { Scene, Theme } from '../lib/scene';
+import { isHome } from '../lib/trail';
 import { useMediaQuery } from './useMediaQuery';
 
-/** How long to hold the first picture for the live weather before showing a clear sky instead. */
+/**
+ * How long the weather service gets, from when we asked, before the first picture goes ahead with a
+ * clear sky. If the code itself took longer than that to arrive, the weather gets only a moment more.
+ */
 const PATIENCE_MS = 1500;
+const LAST_CALL_MS = 300;
 
 interface SceneState {
   scene: Scene;
@@ -34,6 +40,7 @@ function storage(): Storage | undefined {
 }
 
 export function SceneProvider({ children }: { children: ReactNode }) {
+  const home = isHome(useLocation().pathname);
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
   const [picked, setPicked] = useState(() => readScene(storage()));
   const [pickedTheme, setPickedTheme] = useState(() => readTheme(storage()));
@@ -41,22 +48,28 @@ export function SceneProvider({ children }: { children: ReactNode }) {
   const [conditions, setConditions] = useState(() => cachedConditions(storage(), Date.now()));
   const [waited, setWaited] = useState(false);
 
-  // Keep up with the mountain while the page is open.
+  // Keep up with the mountain while it is on show.
   useEffect(() => {
+    if (!home) return;
     const abort = new AbortController();
     const refresh = async () => {
       if (!window.hoodConditions && cachedConditions(storage(), Date.now())) return;
       // src/early.ts has the first request under way already.
       const early = window.hoodConditions;
       delete window.hoodConditions;
+      delete window.hoodAskedAt;
       const latest = await (early ?? fetchConditions(storage(), abort.signal));
       if (abort.signal.aborted) return;
       if (latest) setConditions(latest);
       setWaited(true);
     };
-    const patience = setTimeout(() => {
-      setWaited(true);
-    }, PATIENCE_MS);
+    const asked = window.hoodAskedAt ?? performance.now();
+    const patience = setTimeout(
+      () => {
+        setWaited(true);
+      },
+      Math.max(LAST_CALL_MS, asked + PATIENCE_MS - performance.now()),
+    );
     const clock = setInterval(() => {
       setNow(Date.now());
     }, 60_000);
@@ -70,7 +83,7 @@ export function SceneProvider({ children }: { children: ReactNode }) {
       clearInterval(clock);
       clearInterval(weather);
     };
-  }, []);
+  }, [home]);
 
   const time = picked?.time ?? hoodTime(now);
   const weather = picked?.weather ?? conditions?.weather ?? 'sunny';

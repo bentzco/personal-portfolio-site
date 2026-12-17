@@ -5,13 +5,15 @@
  */
 import { cachedConditions, fetchConditions, hoodTime } from './lib/hood';
 import type { Conditions } from './lib/hood';
-import { autoTheme, pictureFor, readScene, readTheme } from './lib/scene';
+import { TALL, autoTheme, pictureFor, readScene, readTheme } from './lib/scene';
 import { isHome } from './lib/trail';
 
 declare global {
   interface Window {
     /** Mount Hood's weather, already on its way when the app starts. */
     hoodConditions?: Promise<Conditions | null>;
+    /** When that request went out, on the performance.now() clock. */
+    hoodAskedAt?: number;
   }
 }
 
@@ -28,12 +30,9 @@ const time = picked?.time ?? hoodTime(now);
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 document.documentElement.dataset.theme = readTheme(storage) ?? autoTheme(time, systemDark);
 
-const cached = cachedConditions(storage, now);
-window.hoodConditions = cached ? Promise.resolve(cached) : fetchConditions(storage);
-
 const preload = (weather = picked?.weather) => {
   if (!weather) return;
-  const tall = window.matchMedia('(max-aspect-ratio: 1/1)').matches;
+  const tall = window.matchMedia(TALL).matches;
   const link = document.createElement('link');
   link.rel = 'preload';
   link.as = 'image';
@@ -41,7 +40,11 @@ const preload = (weather = picked?.weather) => {
   link.href = `scenery/${pictureFor({ time, weather })}-${tall ? 'tall' : 'wide'}.webp`;
   document.head.append(link);
 };
+// Only the home page shows the weather.
 if (isHome(window.location.hash.slice(1).split('?')[0] || '/')) {
+  const cached = cachedConditions(storage, now);
+  window.hoodAskedAt = performance.now();
+  window.hoodConditions = cached ? Promise.resolve(cached) : fetchConditions(storage);
   if (picked) preload();
   else
     void window.hoodConditions.then((c) => {

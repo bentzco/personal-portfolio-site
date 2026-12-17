@@ -26,10 +26,10 @@ export function AppRoutes() {
 
 export function App() {
   return (
-    <SceneProvider>
-      <HashRouter>
+    <HashRouter>
+      <SceneProvider>
         <AppRoutes />
-      </HashRouter>
-    </SceneProvider>
+      </SceneProvider>
+    </HashRouter>
   );
 }

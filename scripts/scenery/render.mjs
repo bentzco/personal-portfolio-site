@@ -97,7 +97,9 @@ try {
           ([t, k]) => window.S.renderClouds(window.L.light(t, k)),
           [t, k],
         );
-        save(`${name}-clouds`, url, ['-q', '62', '-alpha_q', '70']);
+        // Phones get a half-size copy: clouds are soft, so it looks the same.
+        save(`${name}-clouds-tall`, url, ['-q', '62', '-alpha_q', '70', '-resize', '1090', '320']);
+        save(`${name}-clouds-wide`, url, ['-q', '62', '-alpha_q', '70']);
       }
     }
   if (parts.includes('masks'))

@@ -8,8 +8,8 @@ type Fixtures = { consoleErrors: string[]; mountain: Mountain };
 
 /** Mount Hood as the tests see it: a clear summer noon unless a test changes it. */
 interface Mountain {
-  /** WMO weather code, or 'down' for an outage. */
-  weather: number | 'down';
+  /** WMO weather code, 'down' for an outage, or 'silent' for a service that never answers. */
+  weather: number | 'down' | 'silent';
   setTime: (iso: string) => Promise<void>;
 }
 
@@ -24,14 +24,15 @@ export const test = base.extend<Fixtures>({
         setTime: (iso) => page.clock.setFixedTime(new Date(iso)),
       };
       await mountain.setTime('2026-06-21T12:00:00-07:00');
-      await page.route('https://api.open-meteo.com/**', (route) =>
-        mountain.weather === 'down'
+      await page.route('https://api.open-meteo.com/**', (route) => {
+        if (mountain.weather === 'silent') return;
+        return mountain.weather === 'down'
           ? route.abort()
           : route.fulfill({
               json: { current: { weather_code: mountain.weather, temperature_2m: 31.6 } },
               headers: { 'access-control-allow-origin': '*' },
-            }),
-      );
+            });
+      });
       await use(mountain);
     },
     { auto: true },

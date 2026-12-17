@@ -158,7 +158,7 @@ test.describe('live scenery', () => {
     let forecasts = 0;
     page.on('request', (r) => {
       if (r.url().includes('open-meteo')) forecasts++;
-      const m = /scenery\/(.+)-(wide|tall)\.webp/.exec(r.url());
+      const m = /scenery\/(\w+-\w+)-(wide|tall)\.webp/.exec(r.url());
       if (m?.[1] && !m[1].startsWith('mask')) pictures.add(m[1]);
     });
     await page.goto('#/');
@@ -233,7 +233,7 @@ test.describe('live scenery', () => {
     await page.goto('#/');
     for (const time of TIMES)
       for (const weather of WEATHERS)
-        for (const part of ['wide', 'tall', 'clouds']) {
+        for (const part of ['wide', 'tall', 'clouds-wide', 'clouds-tall']) {
           const name = pictureFor({ time, weather });
           const url = new URL(`scenery/${name}-${part}.webp`, page.url()).toString();
           const res = await page.request.get(url);
@@ -241,10 +241,41 @@ test.describe('live scenery', () => {
         }
   });
 
-  test('clouds load from the right place in the built site', async ({ page }) => {
-    const clouds = page.waitForResponse(/-clouds\.webp$/);
+  test('clouds load from the right place, in the size for the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const phone = page.waitForResponse(/-clouds-tall\.webp$/);
     await page.goto('#/');
-    expect((await clouds).headers()['content-type']).toContain('image/webp');
+    expect((await phone).headers()['content-type']).toContain('image/webp');
+    const desktop = page.waitForResponse(/-clouds-wide\.webp$/);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await desktop).headers()['content-type']).toContain('image/webp');
+  });
+
+  test('a silent weather service only holds the mountain up briefly', async ({
+    page,
+    mountain,
+  }) => {
+    mountain.weather = 'silent';
+    // It gets 1.5 s; the rest is room for a slow machine.
+    const picture = page.waitForRequest(/day-sunny-(wide|tall)\.webp$/, { timeout: 6000 });
+    await page.goto('#/');
+    await picture;
+    await expect(scene(page).locator('img')).toHaveAttribute('src', /day-sunny/);
+  });
+
+  test('only the home page asks for the weather', async ({ page }) => {
+    let forecasts = 0;
+    page.on('request', (r) => {
+      if (r.url().includes('open-meteo')) forecasts++;
+    });
+    for (const route of ['#/resume', CASE_STUDY]) {
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+    }
+    expect(forecasts).toBe(0);
+    await page.goto('#/');
+    await expect(page.getByRole('button', { name: /Change the scene/ })).toContainText('32°F');
+    expect(forecasts).toBe(1);
   });
 
   test('the new picture fades in and the old one is cleaned up', async ({ page }) => {

@@ -63,21 +63,22 @@ If you move the mountain or the camera, move the trail to match in `src/componen
 
 ## Performance
 
-Measured on 16 December 2026 at commit `adfab17`, from a local production build. **The site loads fast and runs at a steady 60 frames per second. Its weak spot is the first view of the mountain on a slow phone connection, which takes about 3 seconds.**
+Measured on 16 December 2026 from a local production build. **The site loads fast and runs at 60 frames per second on phone and laptop profiles. Its weak spot is the first view of the mountain on a slow phone connection, which takes about 3 seconds.**
 
 ### Page load (Lighthouse)
 
-Medians of 3 to 5 runs. The phone profile simulates a mid-range phone on slow 4G; the desktop profile simulates a 10 Mbps connection.
+Medians of 3 runs. The phone profile simulates a mid-range phone on slow 4G; the desktop profile simulates a 10 Mbps connection.
 
 | Page                               | Phone score | Phone main content | Desktop score | Desktop main content |
 | ---------------------------------- | ----------: | -----------------: | ------------: | -------------------: |
-| Home, live scene (snowy sunset)    |          99 |              2.3 s |           100 |                0.6 s |
-| Home, heaviest scene (sunny day)   |          99 |              2.3 s |           100 |                0.6 s |
+| Home, live (cloudy night)          |         100 |              1.7 s |           100 |                0.4 s |
+| Home, snowy sunset                 |          99 |              2.1 s |           100 |                0.5 s |
+| Home, heaviest scene (sunny day)   |          99 |              2.3 s |           100 |                0.5 s |
 | Home, lightest scene (rainy night) |         100 |              1.2 s |           100 |                0.3 s |
 | Case study                         |         100 |              0.8 s |           100 |                0.2 s |
 | Resume                             |         100 |              0.8 s |           100 |                0.2 s |
 
-"Main content" is Largest Contentful Paint; under 2.5 s counts as good. Text appears first, at 0.75 s on the phone profile and 0.2 s on desktop. Every page also had no layout shift, no blocking time, and scores of 100 for accessibility, best practices and SEO.
+"Main content" is Largest Contentful Paint; under 2.5 s counts as good. Text appears first, at 0.75 s on the phone profile and 0.2 s on desktop. Every page also had no layout shift, almost no blocking time (11 ms at most), and scores of 100 for accessibility, best practices and SEO.
 
 ### On a throttled connection
 
@@ -85,37 +86,48 @@ Lighthouse estimates slow networks. These are the same home page timed in Chrome
 
 | Connection | Text appears | Mountain appears | Mountain, if the weather service never answers |
 | ---------- | -----------: | ---------------: | ---------------------------------------------: |
-| Fast 4G    |        0.6 s |            1.0 s |                                          2.3 s |
-| Slow 4G    |        1.9 s |            3.0 s |                                          4.2 s |
-| 3G         |        6.3 s |             11 s |                                           11 s |
+| Fast 4G    |        0.6 s |            1.0 s |                                          2.1 s |
+| Slow 4G    |        1.9 s |        2.7–3.0 s |                                          3.6 s |
+| 3G         |        6.2 s |           9–11 s |                                          9.6 s |
+
+The ranges are a light scene (cloudy night) to a heavier one (snowy night).
 
 ### Once it is running
 
 | Device profile                                      | Rain, snow, clouds and scrolling | Slowest response to a tap | Memory (JavaScript) |
 | --------------------------------------------------- | -------------------------------: | ------------------------: | ------------------: |
-| Phone, up to 6x slower processor                    |                           60 fps |                     56 ms |                4 MB |
-| Laptop, up to 4x slower processor                   |                           60 fps |                     64 ms |                4 MB |
-| Large 2560 x 1440 screen, up to 4x slower processor |                           60 fps |                     72 ms |                4 MB |
+| Phone, up to 6x slower processor                    |                           60 fps |                     64 ms |                4 MB |
+| Laptop, up to 4x slower processor                   |                           60 fps |                     48 ms |                4 MB |
+| Large 2560 x 1440 screen, up to 4x slower processor |                        55–60 fps |                    136 ms |                4 MB |
 
-No frame took longer than 25 ms and no task blocked the page for 50 ms. Under 200 ms is a good response time. Safari's engine on a Mac also held 60 fps. Rain, snow and stars stop drawing when scrolled out of view.
+Under 200 ms is a good response time. On the phone and laptop profiles no frame took longer than 25 ms and no task blocked the page for 50 ms. The large screen was measured twice: the first run was as smooth as the others, with responses within 72 ms; the second, on battery power, is the one shown, with one 80 ms task and up to 9% of frames late in the rain. Safari's engine held 60 fps on a laptop-sized window. Rain, snow and stars stop drawing when scrolled out of view.
 
 ### Download size
 
 | What                                 |      Phone |    Desktop |
 | ------------------------------------ | ---------: | ---------: |
 | Code, styles and page (compressed)   |     100 KB |     100 KB |
-| One scene: picture, clouds and masks | 100–240 KB | 126–318 KB |
-| **First visit to the home page**     | 200–340 KB | 230–420 KB |
+| One scene: picture, clouds and masks |  70–200 KB | 126–318 KB |
+| **First visit to the home page**     | 170–300 KB | 230–420 KB |
 
-Only the scene on show is downloaded. All of `public/scenery/` is 4.5 MB.
+Only the scene on show is downloaded. All of `public/scenery/` is 4.9 MB.
+
+### Improved after the first assessment
+
+| Change                                                 |    Before |    After |
+| ------------------------------------------------------ | --------: | -------: |
+| Clouds on a phone                                      | 51–123 KB | 19–45 KB |
+| Phone download on a sunny day                          |    343 KB |   299 KB |
+| Mountain on slow 4G when the weather service is silent |     4.2 s |    3.6 s |
+| Weather requests from the resume and case study pages  |    1 each |     none |
+
+These save data and shorten the bad case. They don't bring the mountain up any sooner on a normal visit: the clouds already waited for it.
 
 ### What could be better
 
-1. **Phones download the desktop-sized cloud strip** (50–122 KB). A smaller one for phones would be the easiest saving.
-2. **A silent weather service delays the mountain by up to 1.5 s** before the site gives up and shows a clear sky. `PATIENCE_MS` in `src/hooks/scene.tsx` sets the limit.
-3. **About 41 KB of the code goes unused on the first view**, by Lighthouse's estimate.
-4. **The resume and case study pages ask for the weather too**, although they don't show it. It is about 1 KB.
-5. **Repeat visits depend on the host.** Files in `assets/` have unique names and can be cached for a year. Scenery files keep the same names when re-rendered, so give them a shorter cache time, such as a day.
+1. **On slow connections the mountain waits for the weather, then for its picture.** Showing a scene before the weather is known would be quicker, but it would often be the wrong one and then change.
+2. **About 41 KB of the code goes unused on the first view**, by Lighthouse's estimate.
+3. **Repeat visits depend on the host.** Files in `assets/` have unique names and can be cached for a year. Scenery files keep the same names when re-rendered, so give them a shorter cache time, such as a day.
 
 ### Limits of these numbers
 

@@ -49,6 +49,9 @@ export function autoTheme(time: TimeOfDay, systemPrefersDark: boolean): Theme {
   return systemPrefersDark || time === 'night' ? 'dark' : 'light';
 }
 
+/** Screens at least as tall as they are wide get their own crop. Scenery.module.css agrees. */
+export const TALL = '(max-aspect-ratio: 1/1)';
+
 /** Which rendered picture a scene uses. Cloudy is the rainy picture without the rain. */
 export function pictureFor({ time, weather }: Scene): string {
   return `${time}-${weather === 'cloudy' ? 'rainy' : weather}`;
